@@ -7,5 +7,6 @@ pub fn build(b: *std.Build) !void {
         .default_year = 2026,
         .binary_name = "aoc",
         .runtime_dependency = dep,
+        .test_runner = .{ .path = b.path("test_runner.zig"), .mode = .simple },
     });
 }

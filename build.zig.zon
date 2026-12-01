@@ -5,13 +5,14 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .aozig = .{
-            .url = "git+https://github.com/thekorn/aozig?ref=main#4eb7ff7d7cb70971bdfc14b7a02adc5bbbec4898",
-            .hash = "aozig-0.1.0-hh4xmliyAAC9W3xk0yCqAsM6XwgdM3wdBhSNqBZNO0Ot",
+            .url = "git+https://github.com/thekorn/aozig?ref=main#7cf2e2b3f9e61f483143925c64788a9ed391b745",
+            .hash = "aozig-0.1.0-hh4xmgKzAAAprpADL6mXUANNH5NIm4WQ-5fEhTXOKyCl",
         },
     },
     .paths = .{
         "build.zig",
         "build.zig.zon",
         "src",
+        "test_runner.zig",
     },
 }
