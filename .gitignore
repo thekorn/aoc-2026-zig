@@ -12,3 +12,8 @@ devenv.local.yaml
 .zig-cache
 zig-out
 zig-pkg
+
+.token
+
+
+src/*/*.txt
