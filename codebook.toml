@@ -1,0 +1,21 @@
+words = [
+    "aoc",
+    "aozig",
+    "cachix",
+    "deflt",
+    "deinit",
+    "devenv",
+    "dyear",
+    "fba",
+    "nixpkgs",
+    "oom",
+    "openssl",
+    "pkgs",
+    "zon",
+]
+
+# Lock files and the package manifest hold hashes, not prose.
+ignore_paths = ["devenv.lock", "build.zig.zon"]
+
+# Day 2 puzzle examples are sequences of color letters.
+ignore_patterns = ['\b[roygbv]{5,}\b']

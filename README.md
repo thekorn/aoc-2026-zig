@@ -28,7 +28,10 @@ zig build run -- heap      # find the smallest heap each day needs
 zig build test             # run the tests of all days
 zig build test -Dday=1     # run the tests of day 1
 zig build -Dnew=2          # create src/2026/day2.zig from the template
+devenv test                # check the Zig version, spell check with codebook, run all tests
 ```
+
+Spell checking uses [codebook](https://github.com/blopker/codebook): run `codebook-lsp lint .`, and add project words with `codebook-lsp add <word>` (stored in `codebook.toml`).
 
 Pass `-Dyear=<year>` to target another year's directory under `src/`.
 
