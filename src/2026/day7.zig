@@ -117,9 +117,149 @@ pub fn solve1(input: T) !Point {
     return locate(input, "SHOVEL");
 }
 
-pub fn solve2(input: T) !u64 {
-    _ = input;
-    return 0;
+const Q = struct {
+    n: i64,
+    d: i64 = 1,
+
+    fn make(n: i64, d: i64) !Q {
+        if (d == 0) return error.DivisionByZero;
+        const g: i64 = @intCast(std.math.gcd(@abs(n), @abs(d)));
+        const sign: i64 = if (d < 0) -1 else 1;
+        return .{ .n = @divExact(n, g) * sign, .d = @divExact(d, g) * sign };
+    }
+
+    fn sub(a: Q, b: Q) !Q {
+        return make(try std.math.sub(i64, try std.math.mul(i64, a.n, b.d), try std.math.mul(i64, b.n, a.d)), try std.math.mul(i64, a.d, b.d));
+    }
+
+    fn times(a: Q, b: Q) !Q {
+        return make(try std.math.mul(i64, a.n, b.n), try std.math.mul(i64, a.d, b.d));
+    }
+
+    fn div(a: Q, b: Q) !Q {
+        return make(try std.math.mul(i64, a.n, b.d), try std.math.mul(i64, a.d, b.n));
+    }
+};
+
+const Term = struct { v: u32, c: Q };
+
+const Row = struct {
+    terms: []Term,
+    rhs: [2]Q,
+};
+
+fn equation(a: std.mem.Allocator, r: Rule) !Row {
+    var raw: [3]Term = undefined;
+    var rhs: [2]Q = .{ .{ .n = 0 }, .{ .n = 0 } };
+    const terms: []Term = switch (r.how) {
+        .at => |p| blk: {
+            raw[0] = .{ .v = r.target, .c = .{ .n = 1 } };
+            rhs = .{ .{ .n = p[0] }, .{ .n = p[1] } };
+            break :blk raw[0..1];
+        },
+        .offset => |o| blk: {
+            raw[0] = .{ .v = r.target, .c = .{ .n = 1 } };
+            raw[1] = .{ .v = o.from, .c = .{ .n = -1 } };
+            rhs = .{ .{ .n = o.by[0] }, .{ .n = o.by[1] } };
+            break :blk raw[0..2];
+        },
+        .between => |ab| blk: {
+            raw[0] = .{ .v = r.target, .c = .{ .n = 2 } };
+            raw[1] = .{ .v = ab[0], .c = .{ .n = -1 } };
+            raw[2] = .{ .v = ab[1], .c = .{ .n = -1 } };
+            break :blk raw[0..3];
+        },
+    };
+    std.mem.sort(Term, terms, {}, struct {
+        fn lt(_: void, x: Term, y: Term) bool {
+            return x.v < y.v;
+        }
+    }.lt);
+    var out: std.ArrayList(Term) = .empty;
+    for (terms) |t| {
+        if (out.items.len > 0 and out.items[out.items.len - 1].v == t.v) {
+            const last = &out.items[out.items.len - 1];
+            last.c = try last.c.sub(try (Q{ .n = 0 }).sub(t.c));
+        } else try out.append(a, t);
+    }
+    return .{ .terms = try dropZeros(a, out.items), .rhs = rhs };
+}
+
+fn dropZeros(a: std.mem.Allocator, terms: []const Term) ![]Term {
+    var out: std.ArrayList(Term) = .empty;
+    for (terms) |t| if (t.c.n != 0) try out.append(a, t);
+    return out.items;
+}
+
+fn minus(a: std.mem.Allocator, x: Row, c: Q, y: Row) !Row {
+    var out: std.ArrayList(Term) = .empty;
+    var i: usize = 0;
+    var j: usize = 0;
+    while (i < x.terms.len or j < y.terms.len) {
+        if (j == y.terms.len or (i < x.terms.len and x.terms[i].v < y.terms[j].v)) {
+            try out.append(a, x.terms[i]);
+            i += 1;
+        } else {
+            const cy = try c.times(y.terms[j].c);
+            if (i < x.terms.len and x.terms[i].v == y.terms[j].v) {
+                try out.append(a, .{ .v = y.terms[j].v, .c = try x.terms[i].c.sub(cy) });
+                i += 1;
+            } else try out.append(a, .{ .v = y.terms[j].v, .c = try (Q{ .n = 0 }).sub(cy) });
+            j += 1;
+        }
+    }
+    return .{
+        .terms = try dropZeros(a, out.items),
+        .rhs = .{ try x.rhs[0].sub(try c.times(y.rhs[0])), try x.rhs[1].sub(try c.times(y.rhs[1])) },
+    };
+}
+
+fn firstPivoted(row: Row, pivots: []const ?Row, except: u32) ?Term {
+    for (row.terms) |t| if (t.v != except and pivots[t.v] != null) return t;
+    return null;
+}
+
+fn backSubstitute(a: std.mem.Allocator, pivots: []const ?Row, done: []?Row, v: u32) !Row {
+    if (done[v]) |row| return row;
+    var row = pivots[v].?;
+    while (firstPivoted(row, pivots, v)) |t| row = try minus(a, row, t.c, try backSubstitute(a, pivots, done, t.v));
+    done[v] = row;
+    return row;
+}
+
+fn solveAll(m: Map, name: []const u8) !Point {
+    var arena = std.heap.ArenaAllocator.init(alloc);
+    defer arena.deinit();
+    const a = arena.allocator();
+    const pivots = try a.alloc(?Row, m.names.len);
+    @memset(pivots, null);
+
+    for (m.rules) |rule| {
+        var row = try equation(a, rule);
+        while (firstPivoted(row, pivots, std.math.maxInt(u32))) |t| row = try minus(a, row, t.c, pivots[t.v].?);
+        if (row.terms.len == 0) {
+            if (row.rhs[0].n != 0 or row.rhs[1].n != 0) return error.Conflict;
+            continue;
+        }
+        const p = row.terms[0];
+        for (row.terms) |*t| t.c = try t.c.div(p.c);
+        for (&row.rhs) |*q| q.* = try q.div(p.c);
+        pivots[p.v] = row;
+    }
+
+    for (m.names, 0..) |n, v| if (std.mem.eql(u8, n, name)) {
+        if (pivots[v] == null) return error.Unreachable;
+        const done = try a.alloc(?Row, m.names.len);
+        @memset(done, null);
+        const r = try backSubstitute(a, pivots, done, @intCast(v));
+        if (r.terms.len != 1 or r.rhs[0].d != 1 or r.rhs[1].d != 1) return error.Unreachable;
+        return .{ r.rhs[0].n, r.rhs[1].n };
+    };
+    return error.UnknownLocation;
+}
+
+pub fn solve2(input: T) !Point {
+    return solveAll(input, "X");
 }
 
 test "example" {
@@ -135,6 +275,21 @@ test "example" {
     ;
     const parsed = try parse(input);
     try std.testing.expectEqual(Point{ 10185, 13797 }, try solve1(parsed));
+    try std.testing.expectEqual(Point{ 10185, 13797 }, try solveAll(parsed, "SHOVEL"));
+}
+
+test "cycles need the whole system" {
+    const input =
+        \\X is +1,-1 from B
+        \\C is +4,+2 from B
+        \\B is between A and C
+        \\A is at 10,20
+        \\Y is +1,+1 from Z
+    ;
+    const parsed = try parse(input);
+    try std.testing.expectError(error.Unreachable, solve1(try parse(input ++ "\nSHOVEL is between X and A")));
+    try std.testing.expectEqual(Point{ 15, 21 }, try solve2(parsed));
+    try std.testing.expectError(error.Unreachable, solveAll(parsed, "Y"));
 }
 
 test "repeated and unresolvable descriptions" {
