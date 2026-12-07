@@ -3,7 +3,7 @@ const aozig = @import("aozig");
 
 pub var alloc: std.mem.Allocator = std.heap.page_allocator;
 
-const Point = [2]i64;
+pub const Point = [2]i64;
 
 const Rule = struct {
     target: u32,
@@ -14,7 +14,7 @@ const Rule = struct {
     },
 };
 
-const Map = struct {
+pub const Map = struct {
     names: [][]const u8,
     rules: []Rule,
 };
@@ -81,7 +81,7 @@ fn halfway(a: i64, b: i64) !i64 {
     return std.math.divExact(i64, a + b, 2) catch error.NotHalfway;
 }
 
-fn locateAll(m: Map, pos: []?Point) !void {
+pub fn locateAll(m: Map, pos: []?Point) !void {
     @memset(pos, null);
     var changed = true;
     while (changed) {
@@ -227,7 +227,7 @@ fn backSubstitute(a: std.mem.Allocator, pivots: []const ?Row, done: []?Row, v: u
     return row;
 }
 
-fn solveAll(m: Map, name: []const u8) !Point {
+pub fn solveAll(m: Map, name: []const u8) !Point {
     var arena = std.heap.ArenaAllocator.init(alloc);
     defer arena.deinit();
     const a = arena.allocator();
