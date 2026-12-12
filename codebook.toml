@@ -21,4 +21,4 @@ ignore_paths = [
     "devenv.lock",
     "build.zig.zon",
 ]
-ignore_patterns = ['\b[roygbv]{5,}\b']
+ignore_patterns = ['\b[roygbv]{5,}\b', '\b[a-e]{5,}\b']
