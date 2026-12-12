@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .aozig = .{
-            .url = "git+https://github.com/thekorn/aozig?ref=main#7cf2e2b3f9e61f483143925c64788a9ed391b745",
-            .hash = "aozig-0.1.0-hh4xmgKzAAAprpADL6mXUANNH5NIm4WQ-5fEhTXOKyCl",
+            .url = "git+https://github.com/thekorn/aozig?ref=main#750cc103ce97587a457c312e9c2f082b0472f936",
+            .hash = "aozig-0.1.0-hh4xmlG2AAA76m-stNbjvObNTczPNpEZ9hYBBTZC4cT7",
         },
     },
     .paths = .{
